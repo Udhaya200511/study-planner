@@ -1,0 +1,144 @@
+{% extends 'base.html' %} {% load static user_filters %} {% block content %}
+<div class="hero">
+  {% if user.is_authenticated %}
+  <h1>Welcome back, {{ user.username }}!</h1>
+  <p>Manage your study plans and stay on track with your goals.</p>
+  {% else %}
+  <h1>Welcome to Study Planner</h1>
+  <p>
+    Organize your study, own your time. Create plans, track subjects, and study
+    with clarity.
+  </p>
+  {% endif %}
+</div>
+
+<section class="intro-section">
+  <div class="container">
+    <h2>Why Choose Our Study Planner?</h2>
+    <p>
+      Our intelligent study planner helps you organize your learning journey,
+      track progress, and achieve your academic goals with personalized study
+      schedules.
+    </p>
+    <div class="features-grid">
+      <div class="feature">
+        <h3>📚 Personalized Plans</h3>
+        <p>
+          Create customized study plans tailored to your schedule and learning
+          style.
+        </p>
+      </div>
+      <div class="feature">
+        <h3>⏰ Time Management</h3>
+        <p>
+          Efficiently allocate your study time across different subjects and
+          topics.
+        </p>
+      </div>
+      <div class="feature">
+        <h3>📊 Progress Tracking</h3>
+        <p>
+          Monitor your study progress and stay motivated with detailed
+          analytics.
+        </p>
+      </div>
+      <div class="feature">
+        <h3>🎯 Goal Setting</h3>
+        <p>
+          Set clear objectives and milestones to keep yourself focused and
+          driven.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="tips-section">
+  <div class="container">
+    <h2>Study Tips & Tricks</h2>
+    <div class="tips-grid">
+      <div class="tip">
+        <h4>Active Recall</h4>
+        <p>
+          Test yourself regularly instead of just re-reading notes. This
+          strengthens memory retention.
+        </p>
+      </div>
+      <div class="tip">
+        <h4>Pomodoro Technique</h4>
+        <p>
+          Study for 25 minutes, then take a 5-minute break. Repeat and take
+          longer breaks after 4 cycles.
+        </p>
+      </div>
+      <div class="tip">
+        <h4>Spaced Repetition</h4>
+        <p>
+          Review material at increasing intervals to move information from
+          short-term to long-term memory.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="plans-section">
+  <h2>Your Study Plans</h2>
+  <div class="card-grid">
+    {% for p in plans %}
+    <div class="card card-plan">
+      <div class="card-image">
+        <img
+          src="{% static 'images/logo.webp' %}"
+          alt="Study Plan"
+          class="card-image-img"
+        />
+      </div>
+
+      <div class="card-content card-content-padding">
+        <div class="card-header">
+          <h3>{{ p.user|display_name }}</h3>
+          <span class="badge">{{ p.days }} days</span>
+        </div>
+        <p>📅 <strong>{{ p.start_datetime|date:"M d, Y" }}</strong></p>
+        <p class="muted">Created on {{ p.created_at|date:"M d, Y" }}</p>
+
+        <div class="card-actions">
+          <a href="{% url 'plan_detail' p.pk %}" class="btn btn-small">View</a>
+          <a
+            href="{% url 'plan_delete' p.pk %}"
+            class="btn btn-small btn-danger"
+            >Delete</a
+          >
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="empty-state">
+      {% if user.is_authenticated %}
+      <h3>No study plans yet</h3>
+      <p>Start your journey by creating your first study plan!</p>
+      <a class="btn btn-primary" href="/planner/">Create Your First Plan</a>
+      {% else %}
+      <h3>Ready to start planning?</h3>
+      <p>
+        Join thousands of students who are organizing their study time
+        effectively.
+      </p>
+      <a class="btn btn-primary" href="/signup/">Get Started</a>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="actions">
+  {% if user.is_authenticated %}
+  <a class="btn btn-secondary" href="/planner/">Create New Plan</a>
+  <a class="btn btn-outline" href="/plans/">View All Plans</a>
+  {% else %}
+  <a class="btn btn-secondary" href="/signup/">Sign Up</a>
+  <a class="btn btn-outline" href="/login/">Login</a>
+  {% endif %}
+</div>
+{% endblock %}

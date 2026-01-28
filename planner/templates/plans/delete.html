@@ -1,0 +1,155 @@
+{% extends 'base.html' %} {% block content %}
+<div class="delete-plan-container">
+  <div class="delete-plan-card">
+    <div class="delete-header">
+      <div class="delete-icon">
+        <span>⚠️</span>
+      </div>
+      <h2>Delete Study Plan</h2>
+    </div>
+
+    <div class="delete-content">
+      <p class="delete-warning">
+        Are you sure you want to delete this study plan? This action cannot be
+        undone.
+      </p>
+
+      <div class="plan-details">
+        <div class="detail-item">
+          <strong>Start Date:</strong> {{ plan.start_date }}
+        </div>
+        <div class="detail-item">
+          <strong>Duration:</strong> {{ plan.days }} days
+        </div>
+        <div class="detail-item">
+          <strong>Daily Study Time:</strong> {{ plan.total_minutes_per_day }}
+          minutes
+        </div>
+      </div>
+    </div>
+
+    <div class="delete-actions">
+      <form method="post" class="delete-form">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger delete-btn">
+          <span>🗑️</span> Yes, Delete Plan
+        </button>
+      </form>
+
+      <a
+        href="{% url 'plan_detail' plan.pk %}"
+        class="btn btn-outline cancel-btn"
+      >
+        <span>❌</span> Cancel
+      </a>
+    </div>
+  </div>
+</div>
+
+<style>
+  .delete-plan-container {
+    max-width: 600px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+  }
+
+  .delete-plan-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+  }
+
+  .delete-header {
+    background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+    color: white;
+    padding: 2rem;
+    text-align: center;
+  }
+
+  .delete-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+  }
+
+  .delete-content {
+    padding: 2rem;
+  }
+
+  .delete-warning {
+    font-size: 1.1rem;
+    color: #666;
+    margin-bottom: 2rem;
+    text-align: center;
+  }
+
+  .plan-details {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .detail-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #e9ecef;
+  }
+
+  .detail-item:last-child {
+    border-bottom: none;
+  }
+
+  .delete-actions {
+    padding: 2rem;
+    background: #f8f9fa;
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+  }
+
+  .delete-btn {
+    background: #dc3545;
+    color: white;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 6px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+
+  .delete-btn:hover {
+    background: #c82333;
+  }
+
+  .cancel-btn {
+    background: white;
+    color: #6c757d;
+    border: 1px solid #6c757d;
+    padding: 0.75rem 1.5rem;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.2s;
+  }
+
+  .cancel-btn:hover {
+    background: #6c757d;
+    color: white;
+  }
+
+  @media (max-width: 768px) {
+    .delete-actions {
+      flex-direction: column;
+    }
+
+    .delete-btn,
+    .cancel-btn {
+      width: 100%;
+      text-align: center;
+    }
+  }
+</style>
+{% endblock %}

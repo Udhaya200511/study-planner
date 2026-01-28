@@ -1,0 +1,282 @@
+{% extends 'base.html' %} {% load user_filters static %} {% block content %}
+<div data-plan-id="{{ plan.id }}">
+  <!-- Header Section -->
+  <div class="plan-detail-header">
+    <div class="header-content">
+      <h2>{{ plan.user|display_name }}'s Study Plan</h2>
+      <p class="header-meta">
+        <span>📅 {{ plan.days }} days</span>
+        <span>🕐 Starting {{ plan.start_datetime|date:"M d, Y H:i" }}</span>
+      </p>
+    </div>
+    <div class="plan-actions">
+      <a href="{% url 'plans' %}" class="btn btn-outline">
+        <span>←</span> Back to Plans
+      </a>
+      <a href="{% url 'plan_delete' plan.pk %}" class="btn btn-danger">
+        <span>🗑️</span> Delete
+      </a>
+    </div>
+  </div>
+
+  <!-- Subjects Overview -->
+  <div class="subjects-section">
+    <h3>Subjects in Your Plan</h3>
+    <div class="subjects-grid">
+      {% for subject in subjects %}
+      <div class="subject-card">
+        <div class="subject-icon">📖</div>
+        <h4>{{ subject.name }}</h4>
+        <p class="subject-duration">
+          {{ subject.duration_minutes }} min/session
+        </p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Sessions Schedule -->
+  <div class="sessions-section">
+    <h3>Complete Study Schedule</h3>
+    <div class="sessions-list">
+      {% for session in sessions %}
+      <div
+        class="session-item {% if session.session_type == 'break' %}session-break{% else %}session-study{% endif %}"
+      >
+        <div class="session-time">
+          {{ session.session_start|date:"M d · H:i" }}
+        </div>
+        <div class="session-content">
+          {% if session.session_type == 'break' %}
+          <div class="session-title">
+            <span class="session-icon">⏸️</span>
+            Break Time
+          </div>
+          {% else %}
+          <div class="session-title">
+            <span class="session-icon">📚</span>
+            {{ session.subject__name }}
+          </div>
+          {% endif %}
+          <div class="session-meta">
+            <span>{{ session.duration_minutes }} min</span>
+            <span>Day {{ session.day_number }}</span>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <p class="empty-state">No sessions scheduled</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<style>
+  .plan-detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 2rem;
+    margin-bottom: 3rem;
+    flex-wrap: wrap;
+  }
+
+  .header-content h2 {
+    margin: 0;
+    font-size: 2rem;
+    color: var(--text);
+  }
+
+  .header-meta {
+    display: flex;
+    gap: 2rem;
+    color: var(--muted);
+    margin-top: 0.5rem;
+    font-size: 0.95rem;
+  }
+
+  .header-meta span {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .plan-actions {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .btn-danger {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    color: white;
+  }
+
+  .btn-danger:hover {
+    box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+  }
+
+  /* Subjects Section */
+  .subjects-section {
+    margin-bottom: 3rem;
+  }
+
+  .subjects-section h3 {
+    font-size: 1.3rem;
+    margin-bottom: 1.5rem;
+    color: var(--text);
+  }
+
+  .subjects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .subject-card {
+    background: linear-gradient(135deg, #f0f9ff 0%, #f8fafc 100%);
+    border: 2px solid var(--primary);
+    border-radius: 12px;
+    padding: 1.5rem;
+    text-align: center;
+    transition: all 0.3s ease;
+  }
+
+  .subject-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(59, 130, 246, 0.2);
+  }
+
+  .subject-icon {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .subject-card h4 {
+    margin: 0.5rem 0;
+    color: var(--text);
+  }
+
+  .subject-duration {
+    margin: 0;
+    color: var(--primary);
+    font-weight: 600;
+  }
+
+  /* Sessions Section */
+  .sessions-section {
+    margin-bottom: 3rem;
+  }
+
+  .sessions-section h3 {
+    font-size: 1.3rem;
+    margin-bottom: 1.5rem;
+    color: var(--text);
+  }
+
+  .sessions-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .session-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.5rem;
+    padding: 1.5rem;
+    background: var(--card);
+    border: 2px solid var(--outline);
+    border-radius: 12px;
+    transition: all 0.3s ease;
+  }
+
+  .session-item:hover {
+    border-color: var(--primary);
+    box-shadow: 0 4px 16px rgba(59, 130, 246, 0.15);
+  }
+
+  .session-item.session-study {
+    border-left: 4px solid var(--primary);
+  }
+
+  .session-item.session-break {
+    border-left: 4px solid #fbbf24;
+    background: linear-gradient(135deg, #fffbeb 0%, #f3f4f6 100%);
+  }
+
+  .session-time {
+    font-weight: 600;
+    color: var(--primary);
+    min-width: 140px;
+    font-size: 0.95rem;
+  }
+
+  .session-content {
+    flex: 1;
+  }
+
+  .session-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+  }
+
+  .session-icon {
+    font-size: 1.3rem;
+  }
+
+  .session-meta {
+    display: flex;
+    gap: 1rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .session-meta span {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .plan-detail-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1.5rem;
+    }
+
+    .header-meta {
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .subjects-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .session-item {
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .session-time {
+      min-width: auto;
+    }
+  }
+</style>
+
+<script src="{% static 'js/notifications.js' %}"></script>
+{% endblock %}

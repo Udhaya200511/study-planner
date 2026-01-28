@@ -1,0 +1,745 @@
+{% extends 'base.html' %} {% load static %} {% block content %}
+<div class="create-plan-wrapper">
+  <div class="create-plan-container">
+    <!-- Header Section -->
+    <div class="plan-header">
+      <div class="header-content">
+        <h1>Create Your Study Plan</h1>
+        <p class="plan-intro">
+          Add subjects dynamically, set study times, and we'll create your
+          personalized schedule with automatic 5-minute breaks.
+        </p>
+      </div>
+      <div class="header-icon">
+        <div class="icon-circle">
+          <span>📚</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Form Card -->
+    <div class="form-card">
+      <div class="card-header">
+        <div class="card-icon">📝</div>
+        <h3>Study Plan Details</h3>
+      </div>
+      <div class="card-content">
+        <div class="form-grid">
+          <!-- Start DateTime -->
+          <div class="form-field">
+            <label for="start_datetime" class="field-label">
+              When should your study plan start?
+            </label>
+            <input
+              type="datetime-local"
+              id="start_datetime"
+              name="start_datetime"
+              class="form-control"
+              required
+            />
+            <small class="field-help">Select date and time in the future</small>
+          </div>
+
+          <!-- Number of Days -->
+          <div class="form-field">
+            <label for="days" class="field-label"> How many days? </label>
+            <input
+              type="number"
+              id="days"
+              name="days"
+              class="form-control"
+              min="1"
+              max="365"
+              value="7"
+              required
+            />
+            <small class="field-help">Plan duration in days</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subjects Card -->
+    <div class="form-card">
+      <div class="card-header">
+        <div class="card-icon">🎯</div>
+        <h3>Add Your Subjects</h3>
+      </div>
+      <div class="card-content">
+        <p class="section-description">
+          Add subjects one by one. Each subject includes study time and
+          automatic 5-minute breaks.
+        </p>
+
+        <!-- Subjects List -->
+        <div id="subjects-list" class="subjects-list"></div>
+
+        <!-- Add Subject Form -->
+        <div class="add-subject-form">
+          <div class="subject-input-group">
+            <input
+              type="text"
+              id="subject_name"
+              placeholder="Subject name (e.g., Python, Mathematics)"
+              class="form-control"
+            />
+            <input
+              type="number"
+              id="subject_minutes"
+              placeholder="Study time (minutes)"
+              class="form-control"
+              min="5"
+              max="300"
+              value="30"
+            />
+            <button type="button" id="add-subject-btn" class="btn btn-add">
+              + Add Subject
+            </button>
+          </div>
+          <small class="field-help">
+            Tip: Plan at least 5 minutes per subject. Breaks are added
+            automatically.
+          </small>
+        </div>
+
+        <!-- Subjects Count -->
+        <div class="subjects-count-card">
+          <span class="count-label">Subjects added:</span>
+          <span id="subjects-count" class="count-number">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Form Actions -->
+    <div class="form-actions">
+      <button type="button" id="generate-btn" class="btn btn-primary btn-large">
+        <span class="btn-icon">🚀</span>
+        Generate Study Plan
+      </button>
+      <a href="{% url 'home' %}" class="btn btn-secondary btn-large">
+        <span class="btn-icon">❌</span>
+        Cancel
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast" class="toast"></div>
+
+<script src="{% static 'js/subjects.js' %}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const form = {
+      startDateTime: document.getElementById("start_datetime"),
+      days: document.getElementById("days"),
+      subjectName: document.getElementById("subject_name"),
+      subjectMinutes: document.getElementById("subject_minutes"),
+      addBtn: document.getElementById("add-subject-btn"),
+      generateBtn: document.getElementById("generate-btn"),
+    };
+
+    // Add subject on button click
+    form.addBtn.addEventListener("click", () => {
+      addSubject(
+        form.subjectName.value.trim(),
+        parseInt(form.subjectMinutes.value) || 30,
+      );
+      form.subjectName.value = "";
+      form.subjectMinutes.value = "30";
+      form.subjectName.focus();
+    });
+
+    // Add subject on Enter key
+    form.subjectMinutes.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") {
+        form.addBtn.click();
+      }
+    });
+
+    // Generate plan on button click
+    form.generateBtn.addEventListener("click", generatePlan);
+
+    // Set minimum datetime to now
+    const now = new Date();
+    now.setMinutes(now.getMinutes() + 5);
+    form.startDateTime.min = now.toISOString().slice(0, 16);
+  });
+
+  function addSubject(name, minutes) {
+    if (!name || name.length === 0) {
+      showToast("Please enter a subject name", "error");
+      return;
+    }
+    if (minutes < 5) {
+      showToast("Study time must be at least 5 minutes", "error");
+      return;
+    }
+
+    const subjects = getSubjects();
+    subjects.push({ name, minutes });
+    saveSubjects(subjects);
+    renderSubjects();
+    updateSubjectsCount();
+  }
+
+  function getSubjects() {
+    return JSON.parse(sessionStorage.getItem("subjects") || "[]");
+  }
+
+  function saveSubjects(subjects) {
+    sessionStorage.setItem("subjects", JSON.stringify(subjects));
+  }
+
+  function removeSubject(index) {
+    const subjects = getSubjects();
+    subjects.splice(index, 1);
+    saveSubjects(subjects);
+    renderSubjects();
+    updateSubjectsCount();
+  }
+
+  function renderSubjects() {
+    const subjects = getSubjects();
+    const container = document.getElementById("subjects-list");
+
+    if (subjects.length === 0) {
+      container.innerHTML =
+        '<p class="empty-state">No subjects added yet. Start by adding one above!</p>';
+      return;
+    }
+
+    container.innerHTML = subjects
+      .map(
+        (subj, idx) => `
+    <div class="subject-item">
+      <div class="subject-item-content">
+        <div class="subject-item-name">${subj.name}</div>
+        <div class="subject-item-duration">${subj.minutes} min</div>
+      </div>
+      <button 
+        type="button" 
+        class="btn-remove"
+        onclick="removeSubject(${idx})"
+        title="Remove subject"
+      >
+        ✕
+      </button>
+    </div>
+  `,
+      )
+      .join("");
+  }
+
+  function updateSubjectsCount() {
+    document.getElementById("subjects-count").textContent =
+      getSubjects().length;
+  }
+
+  function generatePlan() {
+    const startDateTime = document.getElementById("start_datetime").value;
+    const days = document.getElementById("days").value;
+    const subjects = getSubjects();
+
+    // Validation
+    if (!startDateTime) {
+      showToast("Please select a start date and time", "error");
+      return;
+    }
+    if (!days || days < 1) {
+      showToast("Please enter number of days", "error");
+      return;
+    }
+    if (subjects.length === 0) {
+      showToast("Please add at least one subject", "error");
+      return;
+    }
+
+    // Disable button
+    const btn = document.getElementById("generate-btn");
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Generating...';
+
+    // Send to server
+    fetch('{% url "planner" %}', {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": getCookie("csrftoken"),
+      },
+      body: JSON.stringify({
+        start_datetime: startDateTime,
+        days: parseInt(days),
+        subjects: subjects,
+      }),
+    })
+      .then((response) => response.json())
+      .then((data) => {
+        if (data.success) {
+          showToast(data.message, "success");
+          // Redirect after 1.5 seconds
+          setTimeout(() => {
+            window.location.href = data.redirect_url;
+          }, 1500);
+        } else {
+          showToast(data.message || "Error creating plan", "error");
+          btn.disabled = false;
+          btn.innerHTML =
+            '<span class="btn-icon">🚀</span> Generate Study Plan';
+        }
+      })
+      .catch((error) => {
+        console.error("Error:", error);
+        showToast("Error creating plan: " + error.message, "error");
+        btn.disabled = false;
+        btn.innerHTML = '<span class="btn-icon">🚀</span> Generate Study Plan';
+      });
+  }
+
+  function showToast(message, type = "info") {
+    const toast = document.getElementById("toast");
+    toast.textContent = message;
+    toast.className = `toast show toast-${type}`;
+
+    setTimeout(() => {
+      toast.classList.remove("show");
+    }, 4000);
+  }
+
+  function getCookie(name) {
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) return parts.pop().split(";").shift();
+    return "";
+  }
+
+  // Initial render
+  document.addEventListener("DOMContentLoaded", () => {
+    renderSubjects();
+    updateSubjectsCount();
+  });
+</script>
+
+<style>
+  .create-plan-wrapper {
+    min-height: 100vh;
+    background: linear-gradient(135deg, var(--bg) 0%, #ffffff 100%);
+    padding: 40px 20px;
+  }
+
+  .create-plan-container {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .plan-header {
+    text-align: center;
+    margin-bottom: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 30px;
+    flex-wrap: wrap;
+  }
+
+  .plan-header h1 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+    background: linear-gradient(
+      135deg,
+      var(--primary) 0%,
+      var(--secondary) 100%
+    );
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .plan-intro {
+    font-size: 1.1rem;
+    color: var(--muted);
+    max-width: 600px;
+    line-height: 1.6;
+  }
+
+  .icon-circle {
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(
+      135deg,
+      var(--primary) 0%,
+      var(--secondary) 100%
+    );
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    box-shadow: 0 8px 24px rgba(59, 130, 246, 0.3);
+    flex-shrink: 0;
+  }
+
+  .form-card {
+    background: var(--card);
+    border-radius: 16px;
+    border: 1px solid var(--outline);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    margin-bottom: 32px;
+    overflow: hidden;
+    transition:
+      transform 0.3s ease,
+      box-shadow 0.3s ease;
+  }
+
+  .form-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  }
+
+  .card-header {
+    background: linear-gradient(
+      135deg,
+      rgba(59, 130, 246, 0.1) 0%,
+      rgba(139, 92, 246, 0.1) 100%
+    );
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--outline);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .card-icon {
+    font-size: 1.5rem;
+    width: 40px;
+    height: 40px;
+    background: var(--primary);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+  }
+
+  .card-header h3 {
+    margin: 0;
+    color: var(--text);
+    font-size: 1.4rem;
+    font-weight: 600;
+  }
+
+  .card-content {
+    padding: 24px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 24px;
+  }
+
+  .form-field {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .field-label {
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+  }
+
+  .form-control {
+    padding: 12px 16px;
+    border: 2px solid var(--outline);
+    border-radius: 12px;
+    font-size: 1rem;
+    background: #fafafa;
+    transition: all 0.3s ease;
+  }
+
+  .form-control:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: white;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  }
+
+  .field-help {
+    display: block;
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 6px;
+    font-style: italic;
+  }
+
+  .section-description {
+    color: var(--muted);
+    margin-bottom: 20px;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  /* Subjects List */
+  .subjects-list {
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 24px;
+    min-height: 60px;
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+    padding: 20px;
+    margin: 0;
+    font-style: italic;
+  }
+
+  .subject-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: white;
+    border: 2px solid var(--outline);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 12px;
+    transition: all 0.3s ease;
+  }
+
+  .subject-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .subject-item:hover {
+    border-color: var(--primary);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+  }
+
+  .subject-item-content {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .subject-item-name {
+    font-weight: 600;
+    color: var(--text);
+    font-size: 1.05rem;
+  }
+
+  .subject-item-duration {
+    background: linear-gradient(
+      135deg,
+      var(--primary) 0%,
+      var(--secondary) 100%
+    );
+    color: white;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .btn-remove {
+    background: #fee2e2;
+    border: none;
+    border-radius: 8px;
+    width: 32px;
+    height: 32px;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    color: #dc2626;
+    font-weight: bold;
+  }
+
+  .btn-remove:hover {
+    background: #dc2626;
+    color: white;
+    transform: scale(1.1);
+  }
+
+  /* Add Subject Form */
+  .add-subject-form {
+    background: linear-gradient(135deg, #f0f9ff 0%, #f8fafc 100%);
+    border: 2px dashed var(--primary);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .subject-input-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .btn-add {
+    background: linear-gradient(
+      135deg,
+      var(--primary) 0%,
+      var(--secondary) 100%
+    );
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+  }
+
+  .btn-add:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  }
+
+  .btn-add:active {
+    transform: translateY(0);
+  }
+
+  /* Subjects Count */
+  .subjects-count-card {
+    background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+    border: 2px solid #10b981;
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .count-label {
+    font-weight: 600;
+    color: #065f46;
+  }
+
+  .count-number {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #047857;
+    background: white;
+    padding: 4px 16px;
+    border-radius: 8px;
+    border: 2px solid #10b981;
+  }
+
+  /* Form Actions */
+  .form-actions {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 40px;
+    flex-wrap: wrap;
+  }
+
+  .btn-large {
+    padding: 16px 32px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    border: none;
+    cursor: pointer;
+  }
+
+  .btn-large:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(59, 130, 246, 0.3);
+  }
+
+  .btn-large:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top-color: white;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* Toast Notification */
+  .toast {
+    position: fixed;
+    bottom: -100px;
+    right: 20px;
+    padding: 16px 24px;
+    background: #333;
+    color: white;
+    border-radius: 12px;
+    font-weight: 600;
+    z-index: 1000;
+    transition: bottom 0.3s ease;
+    max-width: 400px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  }
+
+  .toast.show {
+    bottom: 20px;
+  }
+
+  .toast-success {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  }
+
+  .toast-error {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  }
+
+  .toast-info {
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .plan-header {
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .plan-header h1 {
+      font-size: 2rem;
+    }
+
+    .form-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .subject-input-group {
+      grid-template-columns: 1fr;
+    }
+
+    .form-actions {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .btn-large {
+      justify-content: center;
+    }
+  }
+</style>
+
+{% endblock %}

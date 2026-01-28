@@ -1,0 +1,164 @@
+{% extends 'base.html' %} {% block content %}
+
+<!-- Contact Page Header Banner -->
+<section class="contact-hero">
+  <div class="contact-hero-content">
+    <h1>Get in Touch</h1>
+    <p class="contact-hero-subtitle">
+      Have questions or feedback? We'd love to hear from you. Our team is here
+      to help you succeed with your study goals.
+    </p>
+  </div>
+</section>
+
+<!-- Main Contact Content -->
+<div class="contact-container">
+  <div class="contact-grid">
+    <!-- Left Column: Contact Form -->
+    <div class="contact-form-section">
+      <div class="form-header">
+        <h2>Send us a message</h2>
+        <p class="form-subtitle">
+          Fill out the form below and we'll get back to you within 24 hours.
+        </p>
+      </div>
+
+      <form method="post" class="contact-form">
+        {% csrf_token %}
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="id_name" class="form-label">
+              <span class="form-icon">👤</span>
+              {{ form.name.label_tag }}
+            </label>
+            {{ form.name }}
+          </div>
+          <div class="form-group">
+            <label for="id_email" class="form-label">
+              <span class="form-icon">✉️</span>
+              {{ form.email.label_tag }}
+            </label>
+            {{ form.email }}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="id_message" class="form-label">
+            <span class="form-icon">💬</span>
+            {{ form.message.label_tag }}
+          </label>
+          {{ form.message }}
+        </div>
+
+        <button class="btn btn-primary btn-submit" type="submit">
+          <span>📤 Send Message</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Right Column: Contact Information -->
+    <div class="contact-info-section">
+      <div class="contact-info-card">
+        <h3 class="info-card-title">Contact Information</h3>
+
+        <!-- Email -->
+        <div class="contact-detail">
+          <div class="contact-detail-icon">📧</div>
+          <div class="contact-detail-content">
+            <p class="detail-label">Email</p>
+            <a href="mailto:support@studyplanner.app" class="detail-value">
+              support@studyplanner.app
+            </a>
+          </div>
+        </div>
+
+        <!-- Phone -->
+        <div class="contact-detail">
+          <div class="contact-detail-icon">📱</div>
+          <div class="contact-detail-content">
+            <p class="detail-label">Phone</p>
+            <a href="tel:+918754321098" class="detail-value">
+              +91 (875) 432-1098
+            </a>
+          </div>
+        </div>
+
+        <!-- Location -->
+        <div class="contact-detail">
+          <div class="contact-detail-icon">📍</div>
+          <div class="contact-detail-content">
+            <p class="detail-label">Location</p>
+            <p class="detail-value">
+              Tenkasi, Tamil Nadu<br />
+              <span class="detail-subtext">India</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Support Hours -->
+        <div class="contact-detail">
+          <div class="contact-detail-icon">🕐</div>
+          <div class="contact-detail-content">
+            <p class="detail-label">Support Hours</p>
+            <p class="detail-value">
+              Monday - Friday<br />
+              <span class="detail-subtext">9:00 AM - 6:00 PM IST</span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Response Card -->
+      <div class="quick-response-card">
+        <div class="card-icon">⚡</div>
+        <h4>Quick Response</h4>
+        <p>
+          We typically respond to messages within 24 hours during business days.
+        </p>
+      </div>
+
+      <!-- Support Options Card -->
+      <div class="support-options-card">
+        <h4>Other Ways to Connect</h4>
+        <div class="support-links">
+          <a href="/about/" class="support-link">
+            <span class="link-icon">📚</span>
+            <span>Learn About Us</span>
+          </a>
+          <a href="/" class="support-link">
+            <span class="link-icon">🏠</span>
+            <span>Visit Homepage</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Location Map Section -->
+<section class="location-section">
+  <div class="location-container">
+    <div class="location-header">
+      <h2>Find us on the map</h2>
+      <p>Visit our office in the beautiful city of Tenkasi, Tamil Nadu</p>
+    </div>
+
+    <div class="map-wrapper">
+      <div class="map">
+        <iframe
+          src="https://www.google.com/maps?q=Tenkasi,Tamil+Nadu&output=embed"
+          width="100%"
+          height="400"
+          class="map-iframe"
+          allowfullscreen=""
+          loading="lazy"
+          title="StudyPlanner Office Location"
+        >
+        </iframe>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

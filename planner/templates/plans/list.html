@@ -1,0 +1,28 @@
+{% extends 'base.html' %} {% load user_filters %} {% block content %}
+<section class="plans-section">
+  <h2>All My Plans</h2>
+  <div class="card-grid">
+    {% for p in plans %}
+    <a class="card card-plan" href="{% url 'plan_detail' p.pk %}">
+      <div class="card-header">
+        <h3>{{ p.user|display_name }}</h3>
+        <span class="badge">{{ p.days }} days</span>
+      </div>
+      <div class="card-body">
+        <p class="muted">
+          Starting: <strong>{{ p.start_datetime|date:"M d, Y" }}</strong>
+        </p>
+      </div>
+      <div class="card-footer">
+        <span class="btn btn-outline">View Plan</span>
+      </div>
+    </a>
+    {% empty %}
+    <div class="empty-state">
+      <h3>No plans yet.</h3>
+      <p>Start by creating your first study plan!</p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

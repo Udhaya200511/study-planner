@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Admin: Edit plan</h2>
+<form method="post" class="form">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="btn btn-primary" type="submit">Save</button>
+</form>
+<h3>Subjects</h3>
+<ul>
+  {% for s in subjects %}
+    <li>{{ s.name }} (weight {{ s.weight }})</li>
+  {% endfor %}
+</ul>
+{% endblock %}
